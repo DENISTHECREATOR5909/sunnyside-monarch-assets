@@ -1,0 +1,30 @@
+name: unpack-assets
+on:
+  push:
+    branches: [main]
+    paths: ['_staging/**', '.github/workflows/unpack.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild archive and extract
+        run: |
+          set -euo pipefail
+          ls _staging/part_* | sort | xargs cat > upload.tar.b64
+          base64 -d upload.tar.b64 > upload.tar
+          echo "e1114b0cfee86b7c6e00c2048f4ae263686daf96528b42ed55e878acc10c6998  upload.tar" | sha256sum -c -
+          tar xf upload.tar
+          rm -f upload.tar upload.tar.b64
+          git rm -r -q _staging
+          find upload -type f | wc -l
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upload
+          git commit -m "Unpack Monarch Cast Iron image assets (50 files)"
+          git push
